@@ -29,7 +29,7 @@ THE SOFTWARE.
 #include "font_gl.h"
 
 #include "ogl_utils.h"
-#include "tt_path.h"
+#include "pihpc_path.h"
 
 #include <ft2build.h>
 #include FT_FREETYPE_H
@@ -387,7 +387,7 @@ void init_font(font_t *state, int screen_width, int screen_height)
 	state->screen_height = screen_height;
 
 	// Load font face
-	if(FT_New_Face(state->ft, tt_path("DroidSerif-Regular.ttf"), 0, &state->face)) {
+	if(FT_New_Face(state->ft, pihpc_path("DroidSerif-Regular.ttf"), 0, &state->face)) {
 		printf("Error loading font face\n");
 		exit(EXIT_FAILURE);
 	}

@@ -45,12 +45,12 @@ THE SOFTWARE.
 
 // The renderer's program menu selects what should run next:
 // 10 = PiBrot, 20 = SPH, 0 = exit to a terminal.
-// If TT_NEXT_FILE is set the choice is written there by name and the job
+// If PIHPC_NEXT_FILE is set the choice is written there by name and the job
 // exits cleanly (exit status 0, so Slurm records success); otherwise the
 // legacy exit codes are returned for old launch scripts.
 static int report_next_program(int choice)
 {
-    const char *next_file = getenv("TT_NEXT_FILE");
+    const char *next_file = getenv("PIHPC_NEXT_FILE");
     if(!next_file || !next_file[0])
         return choice;
     FILE *fh = fopen(next_file, "w");
@@ -117,7 +117,7 @@ void start_simulation()
     params.tunable_params.mover_height = 2.0f;
     params.tunable_params.mover_type = SPHERE_MOVER;
 
-    #ifdef TT_PI
+    #ifdef PIHPC_PI
     int steps_per_frame = 1; // Number of steps to compute before updating render node
     #else
     int steps_per_frame = 4;
@@ -346,7 +346,7 @@ void start_simulation()
         // Not updating halo particles and hash after relax can be used to speed things up
         // Not updating these can cause unstable behavior
 
-        #ifndef TT_PI
+        #ifndef PIHPC_PI
         // Exchange halo particles from relaxed positions
         startHaloExchange(fluid_particle_pointers,fluid_particles, &edges, &params);
         #endif
@@ -354,7 +354,7 @@ void start_simulation()
         // We can hash during exchange as the density is not needed
         hash_fluid(fluid_particle_pointers, &neighbor_grid, &params, false);
 
-        #ifndef TT_PI
+        #ifndef PIHPC_PI
         // Finish asynch halo exchange
         finishHaloExchange(fluid_particle_pointers,fluid_particles, &edges, &params);
 

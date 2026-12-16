@@ -28,7 +28,7 @@ THE SOFTWARE.
 #include "image_gl.h"
 
 #include "ogl_utils.h"
-#include "tt_path.h"
+#include "pihpc_path.h"
 
 void create_image_program(image_t *state)
 {
@@ -130,7 +130,7 @@ void create_image_texture(image_t *state)
     unsigned char* image;
     unsigned width, height;
 
-    error = lodepng_decode32_file(&image, &width, &height, tt_path(state->file_name));
+    error = lodepng_decode32_file(&image, &width, &height, pihpc_path(state->file_name));
     if(error) printf("error %u: %s\n", error, lodepng_error_text(error));
 
     printf("loaded image: %dx%d\n", width, height);
@@ -172,7 +172,7 @@ void create_image_texture(image_t *state)
     // Unbind texture
     glBindTexture(GL_TEXTURE_2D, 0);
 
-    error = lodepng_decode32_file(&image, &width, &height, tt_path(state->selected_file_name));
+    error = lodepng_decode32_file(&image, &width, &height, pihpc_path(state->selected_file_name));
     if(error) printf("error %u: %s\n", error, lodepng_error_text(error));
 
     printf("loaded image: %dx%d\n", width, height);

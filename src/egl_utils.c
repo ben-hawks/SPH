@@ -45,7 +45,7 @@ void init_ogl(gl_t *state, render_t *render_state)
     // Set a user pointer up
     state->user_pointer = render_state;
 
-    tt_kms_init(&state->kms);
+    pihpc_kms_init(&state->kms);
     state->screen_width = state->kms.width;
     state->screen_height = state->kms.height;
     glViewport(0, 0, state->screen_width, state->screen_height);
@@ -53,22 +53,22 @@ void init_ogl(gl_t *state, render_t *render_state)
     state->cursor_x = state->screen_width / 2;
     state->cursor_y = state->screen_height / 2;
 
-    tt_input_init(&state->input, state->screen_width, state->screen_height);
+    pihpc_input_init(&state->input, state->screen_width, state->screen_height);
 }
 
 void swap_ogl(gl_t *state)
 {
-    tt_kms_swap(&state->kms);
+    pihpc_kms_swap(&state->kms);
 }
 
 void exit_ogl(gl_t *state)
 {
     // clear screen
     glClear(GL_COLOR_BUFFER_BIT);
-    tt_kms_swap(&state->kms);
+    pihpc_kms_swap(&state->kms);
 
-    tt_input_shutdown(&state->input);
-    tt_kms_shutdown(&state->kms);
+    pihpc_input_shutdown(&state->input);
+    pihpc_kms_shutdown(&state->kms);
 
     printf("close\n");
 }
@@ -134,7 +134,7 @@ void handle_key(gl_t *state, struct input_event *event)
     }
 }
 
-// Handle pointer movement. tt_input reports REL_Y positive upwards.
+// Handle pointer movement. pihpc_input reports REL_Y positive upwards.
 void handle_mouse(gl_t *state, struct input_event *event)
 {
     // Get render_state from gl_state
@@ -190,7 +190,7 @@ static void input_callback(void *user, const struct input_event *event)
 
 void check_user_input(gl_t *state)
 {
-    tt_input_poll(&state->input, input_callback, state);
+    pihpc_input_poll(&state->input, input_callback, state);
 }
 
 // Convert pixel coordinates, lower left origin, to gl coordinates, center origin

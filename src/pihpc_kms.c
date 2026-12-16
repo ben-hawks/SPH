@@ -1,4 +1,4 @@
-/* Tiny Titan KMS platform layer -- see tt_kms.h. SPDX-License-Identifier: MIT */
+/* PiHPC KMS platform layer -- see pihpc_kms.h. SPDX-License-Identifier: MIT */
 #define _GNU_SOURCE
 #include <dirent.h>
 #include <errno.h>
@@ -19,7 +19,7 @@
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
 
-#include "tt_kms.h"
+#include "pihpc_kms.h"
 
 static double now_seconds(void)
 {
@@ -30,7 +30,7 @@ static double now_seconds(void)
 
 static void die(const char *msg)
 {
-    fprintf(stderr, "tt_kms: %s\n", msg);
+    fprintf(stderr, "pihpc_kms: %s\n", msg);
     exit(EXIT_FAILURE);
 }
 
@@ -52,9 +52,9 @@ static drmModeConnector *find_connector(int fd, drmModeRes *res)
 /* Find a DRM device that can drive a connected display. On a Pi 3 the
  * vc4 display device is usually card0; on a Pi 4/5 card0 may be the
  * render-only v3d device and the display is card1. */
-static int open_drm(tt_kms_t *kms, drmModeRes **res_out, drmModeConnector **conn_out)
+static int open_drm(pihpc_kms_t *kms, drmModeRes **res_out, drmModeConnector **conn_out)
 {
-    const char *forced = getenv("TT_DRM_DEVICE");
+    const char *forced = getenv("PIHPC_DRM_DEVICE");
     char path[64];
     for (int i = 0; i < 8; i++) {
         if (forced) {
@@ -81,7 +81,7 @@ static int open_drm(tt_kms_t *kms, drmModeRes **res_out, drmModeConnector **conn
         kms->drm_fd = fd;
         *res_out = res;
         *conn_out = conn;
-        fprintf(stderr, "tt_kms: using %s\n", path);
+        fprintf(stderr, "pihpc_kms: using %s\n", path);
         return 0;
     }
     return -1;
@@ -89,13 +89,13 @@ static int open_drm(tt_kms_t *kms, drmModeRes **res_out, drmModeConnector **conn
 
 static drmModeModeInfo *pick_mode(drmModeConnector *conn)
 {
-    const char *want = getenv("TT_MODE");
+    const char *want = getenv("PIHPC_MODE");
     unsigned w = 0, h = 0;
     if (want && sscanf(want, "%ux%u", &w, &h) == 2) {
         for (int i = 0; i < conn->count_modes; i++)
             if (conn->modes[i].hdisplay == w && conn->modes[i].vdisplay == h)
                 return &conn->modes[i];
-        fprintf(stderr, "tt_kms: mode %s not available, using preferred\n", want);
+        fprintf(stderr, "pihpc_kms: mode %s not available, using preferred\n", want);
     }
     for (int i = 0; i < conn->count_modes; i++)
         if (conn->modes[i].type & DRM_MODE_TYPE_PREFERRED)
@@ -137,7 +137,7 @@ static void destroy_fb(struct gbm_bo *bo, void *data)
         drmModeRmFB(fd, fb);
 }
 
-static uint32_t fb_for_bo(tt_kms_t *kms, struct gbm_bo *bo)
+static uint32_t fb_for_bo(pihpc_kms_t *kms, struct gbm_bo *bo)
 {
     uint32_t fb = (uint32_t)(uintptr_t)gbm_bo_get_user_data(bo);
     if (fb)
@@ -151,7 +151,7 @@ static uint32_t fb_for_bo(tt_kms_t *kms, struct gbm_bo *bo)
     return fb;
 }
 
-void tt_kms_init(tt_kms_t *kms)
+void pihpc_kms_init(pihpc_kms_t *kms)
 {
     memset(kms, 0, sizeof(*kms));
     kms->drm_fd = -1;
@@ -175,7 +175,7 @@ void tt_kms_init(tt_kms_t *kms)
     kms->saved_crtc = drmModeGetCrtc(kms->drm_fd, kms->crtc_id);
     drmModeFreeConnector(conn);
     drmModeFreeResources(res);
-    fprintf(stderr, "tt_kms: mode %ux%u@%u\n", kms->width, kms->height, mode.vrefresh);
+    fprintf(stderr, "pihpc_kms: mode %ux%u@%u\n", kms->width, kms->height, mode.vrefresh);
 
     kms->gbm = gbm_create_device(kms->drm_fd);
     if (!kms->gbm)
@@ -239,7 +239,7 @@ static void page_flip_handler(int fd, unsigned int frame, unsigned int sec,
                               unsigned int usec, void *data)
 {
     (void)fd; (void)frame; (void)sec; (void)usec;
-    tt_kms_t *kms = data;
+    pihpc_kms_t *kms = data;
     kms->flip_pending = 0;
     if (kms->retiring_bo) {
         gbm_surface_release_buffer(kms->gbm_surface, kms->retiring_bo);
@@ -248,7 +248,7 @@ static void page_flip_handler(int fd, unsigned int frame, unsigned int sec,
 }
 
 /* Wait (bounded) for an outstanding page flip to complete. */
-static void wait_flip(tt_kms_t *kms, int timeout_ms)
+static void wait_flip(pihpc_kms_t *kms, int timeout_ms)
 {
     drmEventContext ev = { .version = 2, .page_flip_handler = page_flip_handler };
     while (kms->flip_pending && timeout_ms > 0) {
@@ -259,7 +259,7 @@ static void wait_flip(tt_kms_t *kms, int timeout_ms)
     }
 }
 
-void tt_kms_swap(tt_kms_t *kms)
+void pihpc_kms_swap(pihpc_kms_t *kms)
 {
     eglSwapBuffers(kms->display, kms->surface);
     struct gbm_bo *bo = gbm_surface_lock_front_buffer(kms->gbm_surface);
@@ -270,7 +270,7 @@ void tt_kms_swap(tt_kms_t *kms)
     if (!kms->crtc_set) {
         if (drmModeSetCrtc(kms->drm_fd, kms->crtc_id, fb, 0, 0, &kms->connector_id, 1,
                            (drmModeModeInfo *)kms->mode)) {
-            fprintf(stderr, "tt_kms: drmModeSetCrtc failed: %s\n", strerror(errno));
+            fprintf(stderr, "pihpc_kms: drmModeSetCrtc failed: %s\n", strerror(errno));
             die("could not take over the display. Another program (a desktop session?)\n"
                 "  probably owns it: stop it, or build with PLATFORM=glfw to run in a window.");
         }
@@ -299,7 +299,7 @@ void tt_kms_swap(tt_kms_t *kms)
     wait_flip(kms, 100); /* usually completes at the next vblank */
 }
 
-void tt_kms_shutdown(tt_kms_t *kms)
+void pihpc_kms_shutdown(pihpc_kms_t *kms)
 {
     if (kms->drm_fd >= 0)
         wait_flip(kms, 1000);
@@ -348,7 +348,7 @@ static const float STICK_DEADZONE = 0.2f;
 static const double DPAD_REPEAT = 0.15;    /* seconds, as the old xboxdrv autofire */
 static const double RSTICK_REPEAT = 0.12;
 
-static void emit(tt_input_callback cb, void *user, int type, int code, int value)
+static void emit(pihpc_input_callback cb, void *user, int type, int code, int value)
 {
     struct input_event ev;
     memset(&ev, 0, sizeof(ev));
@@ -358,9 +358,9 @@ static void emit(tt_input_callback cb, void *user, int type, int code, int value
     cb(user, &ev);
 }
 
-static void open_device(tt_input_t *in, const char *path)
+static void open_device(pihpc_input_t *in, const char *path)
 {
-    if (in->num_devices >= TT_MAX_INPUT_DEVICES)
+    if (in->num_devices >= PIHPC_MAX_INPUT_DEVICES)
         return;
     for (int i = 0; i < in->num_devices; i++)
         if (strcmp(in->devices[i].path, path) == 0)
@@ -400,7 +400,7 @@ static void open_device(tt_input_t *in, const char *path)
         return;
     }
 
-    tt_input_device_t *d = &in->devices[in->num_devices++];
+    pihpc_input_device_t *d = &in->devices[in->num_devices++];
     memset(d, 0, sizeof(*d));
     d->fd = fd;
     snprintf(d->path, sizeof(d->path), "%s", path);
@@ -417,19 +417,19 @@ static void open_device(tt_input_t *in, const char *path)
 
     char name[128] = "?";
     ioctl(fd, EVIOCGNAME(sizeof(name)), name);
-    fprintf(stderr, "tt_input: %s: %s (%s%s%s)\n", path, name,
+    fprintf(stderr, "pihpc_input: %s: %s (%s%s%s)\n", path, name,
             is_keyboard ? "keyboard " : "", is_mouse ? "mouse " : "",
             is_gamepad ? "gamepad" : "");
 }
 
-static void close_device(tt_input_t *in, int index)
+static void close_device(pihpc_input_t *in, int index)
 {
     close(in->devices[index].fd);
     in->devices[index] = in->devices[in->num_devices - 1];
     in->num_devices--;
 }
 
-static void scan_devices(tt_input_t *in)
+static void scan_devices(pihpc_input_t *in)
 {
     DIR *dir = opendir("/dev/input");
     if (!dir)
@@ -445,20 +445,20 @@ static void scan_devices(tt_input_t *in)
     closedir(dir);
 }
 
-void tt_input_init(tt_input_t *in, int screen_width, int screen_height)
+void pihpc_input_init(pihpc_input_t *in, int screen_width, int screen_height)
 {
     memset(in, 0, sizeof(*in));
     in->screen_width = screen_width;
     in->screen_height = screen_height;
-    in->grab = getenv("TT_INPUT_NOGRAB") == NULL;
+    in->grab = getenv("PIHPC_INPUT_NOGRAB") == NULL;
     in->last_poll = now_seconds();
     scan_devices(in);
     in->last_scan = in->last_poll;
     if (in->num_devices == 0)
-        fprintf(stderr, "tt_input: no input devices yet (is this user in the 'input' group?)\n");
+        fprintf(stderr, "pihpc_input: no input devices yet (is this user in the 'input' group?)\n");
 }
 
-void tt_input_shutdown(tt_input_t *in)
+void pihpc_input_shutdown(pihpc_input_t *in)
 {
     while (in->num_devices > 0)
         close_device(in, 0);
@@ -508,8 +508,8 @@ static int gamepad_key(int code)
     }
 }
 
-static void handle_gamepad_abs(tt_input_device_t *d, const struct input_event *ev,
-                               tt_input_callback cb, void *user, double now)
+static void handle_gamepad_abs(pihpc_input_device_t *d, const struct input_event *ev,
+                               pihpc_input_callback cb, void *user, double now)
 {
     if (ev->code >= ABS_CNT || !d->has_abs[ev->code])
         return;
@@ -553,8 +553,8 @@ static void handle_gamepad_abs(tt_input_device_t *d, const struct input_event *e
 }
 
 /* Continuous effects of held sticks / d-pad, applied once per poll. */
-static void apply_gamepad_motion(tt_input_t *in, tt_input_device_t *d,
-                                 tt_input_callback cb, void *user, double now, double dt)
+static void apply_gamepad_motion(pihpc_input_t *in, pihpc_input_device_t *d,
+                                 pihpc_input_callback cb, void *user, double now, double dt)
 {
     float lx = d->axis[ABS_X], ly = d->axis[ABS_Y];
     if (lx != 0 || ly != 0) {
@@ -589,7 +589,7 @@ static void apply_gamepad_motion(tt_input_t *in, tt_input_device_t *d,
     }
 }
 
-void tt_input_poll(tt_input_t *in, tt_input_callback cb, void *user)
+void pihpc_input_poll(pihpc_input_t *in, pihpc_input_callback cb, void *user)
 {
     double now = now_seconds();
     double dt = now - in->last_poll;
@@ -603,13 +603,13 @@ void tt_input_poll(tt_input_t *in, tt_input_callback cb, void *user)
     }
 
     for (int i = 0; i < in->num_devices; i++) {
-        tt_input_device_t *d = &in->devices[i];
+        pihpc_input_device_t *d = &in->devices[i];
         struct input_event events[32];
         for (;;) {
             ssize_t bytes = read(d->fd, events, sizeof(events));
             if (bytes < 0) {
                 if (errno == ENODEV) {      /* unplugged */
-                    fprintf(stderr, "tt_input: %s removed\n", d->path);
+                    fprintf(stderr, "pihpc_input: %s removed\n", d->path);
                     close_device(in, i);
                     i--;
                 }

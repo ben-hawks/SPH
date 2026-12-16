@@ -30,7 +30,7 @@ THE SOFTWARE.
 #include "background_gl.h"
 
 #include "ogl_utils.h"
-#include "tt_path.h"
+#include "pihpc_path.h"
 
 void create_backround_program(background_t *state)
 {
@@ -136,7 +136,7 @@ void create_background_texture(background_t *state)
     unsigned char* image;
     unsigned width, height;
 
-    error = lodepng_decode32_file(&image, &width, &height, tt_path("images/OakRidgeLeaf.png"));
+    error = lodepng_decode32_file(&image, &width, &height, pihpc_path("images/OakRidgeLeaf.png"));
     if(error) printf("error %u: %s\n", error, lodepng_error_text(error));
 
     state->background_width = state->screen_width/3.2;

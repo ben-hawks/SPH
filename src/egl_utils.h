@@ -25,7 +25,7 @@ THE SOFTWARE.
 /*
  * Raspberry Pi / Linux KMS backend.
  * Originally built on Broadcom's dispmanx API; now uses the standard
- * DRM/KMS + GBM + EGL stack through tt_kms.c, so it runs on current
+ * DRM/KMS + GBM + EGL stack through pihpc_kms.c, so it runs on current
  * Raspberry Pi OS releases (vc4/v3d Mesa drivers) without X11 or Wayland.
  */
 
@@ -37,7 +37,7 @@ THE SOFTWARE.
 #include <stdint.h>
 #include <linux/input.h>
 
-#include "tt_kms.h"
+#include "pihpc_kms.h"
 #include "renderer.h"
 #include "controls.h"
 
@@ -45,8 +45,8 @@ typedef struct gl_t {
     uint32_t screen_width;
     uint32_t screen_height;
 
-    tt_kms_t kms;
-    tt_input_t input;
+    pihpc_kms_t kms;
+    pihpc_input_t input;
 
     // Pointer position in pixels, lower-left origin
     int cursor_x;

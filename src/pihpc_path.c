@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT -- see tt_path.h */
+/* SPDX-License-Identifier: MIT -- see pihpc_path.h */
 #define _DEFAULT_SOURCE
 #include <limits.h>
 #include <stdio.h>
@@ -9,9 +9,9 @@
 #include <mach-o/dyld.h>
 #endif
 
-#include "tt_path.h"
+#include "pihpc_path.h"
 
-#define TT_PATH_SLOTS 8
+#define PIHPC_PATH_SLOTS 8
 
 /* Directory containing the running executable (symlinks resolved), and the
  * executable's own name in *name (may be NULL). */
@@ -50,29 +50,29 @@ static int try_dir(char *out, size_t len, const char *dir, const char *rel)
     return access(out, R_OK) == 0;
 }
 
-const char *tt_path(const char *rel)
+const char *pihpc_path(const char *rel)
 {
-    static char slots[TT_PATH_SLOTS][PATH_MAX];
+    static char slots[PIHPC_PATH_SLOTS][PATH_MAX];
     static int next = 0;
     char *out = slots[next];
-    next = (next + 1) % TT_PATH_SLOTS;
+    next = (next + 1) % PIHPC_PATH_SLOTS;
 
     if (rel[0] == '/' || strlen(rel) >= PATH_MAX) {
         snprintf(out, PATH_MAX, "%.*s", PATH_MAX - 1, rel);
         return out;
     }
 
-    if (try_dir(out, PATH_MAX, getenv("TT_DATA_DIR"), rel))
+    if (try_dir(out, PATH_MAX, getenv("PIHPC_DATA_DIR"), rel))
         return out;
-#ifdef TT_DATA_DIR
-    if (try_dir(out, PATH_MAX, TT_DATA_DIR, rel))
+#ifdef PIHPC_DATA_DIR
+    if (try_dir(out, PATH_MAX, PIHPC_DATA_DIR, rel))
         return out;
 #endif
     /* bin/.. (installed tree) or build/<platform>/../.. (source tree) */
     char dir[PATH_MAX], name[NAME_MAX + 1], share[PATH_MAX];
     if (exe_dir(dir, sizeof(dir), name, sizeof(name)) == 0) {
-        /* <prefix>/bin/<app> -> <prefix>/share/tinytitan/<app> (make install) */
-        int n = snprintf(share, sizeof(share), "%s/../share/tinytitan/%s", dir, name);
+        /* <prefix>/bin/<app> -> <prefix>/share/pihpc/<app> (make install) */
+        int n = snprintf(share, sizeof(share), "%s/../share/pihpc/%s", dir, name);
         if (n > 0 && (size_t)n < sizeof(share) && try_dir(out, PATH_MAX, share, rel))
             return out;
         for (int up = 0; up < 3; up++) {

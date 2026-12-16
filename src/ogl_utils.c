@@ -27,7 +27,7 @@ THE SOFTWARE.
 #include <sys/stat.h>
 #include <stdlib.h>
 #include "ogl_utils.h"
-#include "tt_path.h"
+#include "pihpc_path.h"
 
 void check(void)
 {
@@ -57,10 +57,10 @@ void showlog(GLint shader)
 void compile_shader(GLuint shader, const char *relative_name)
 {
     // Read shader source from the resolved resource path
-    const char *file_name = tt_path(relative_name);
+    const char *file_name = pihpc_path(relative_name);
     FILE *fh = fopen(file_name, "r");
     if(!fh) {
-        fprintf(stderr, "Error: failed to open shader %s (is TT_DATA_DIR set?)\n", file_name);
+        fprintf(stderr, "Error: failed to open shader %s (is PIHPC_DATA_DIR set?)\n", file_name);
         exit(EXIT_FAILURE);
     }
     struct stat statbuf;

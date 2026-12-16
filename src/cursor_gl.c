@@ -28,7 +28,7 @@ THE SOFTWARE.
 #include "cursor_gl.h"
 
 #include "ogl_utils.h"
-#include "tt_path.h"
+#include "pihpc_path.h"
 
 void create_cursor_program(cursor_t *state)
 {
@@ -127,7 +127,7 @@ void create_cursor_texture(cursor_t *state)
     unsigned char* image;
     unsigned width, height;
 
-    error = lodepng_decode32_file(&image, &width, &height, tt_path(state->file_name));
+    error = lodepng_decode32_file(&image, &width, &height, pihpc_path(state->file_name));
     if(error) printf("error %u: %s\n", error, lodepng_error_text(error));
 
     printf("loaded image: %dx%d\n", width, height);

@@ -1,4 +1,4 @@
-# TinySPH -- parallel 2D smoothed particle hydrodynamics for Tiny Titan
+# TinySPH -- parallel 2D smoothed particle hydrodynamics for PiHPC
 #
 #   make                      build for this machine (see PLATFORM below)
 #   make PLATFORM=glfw        windowed/desktop build (X11/Wayland/macOS)
@@ -33,7 +33,7 @@ else
 endif
 
 PREFIX   ?= /usr/local
-DATADIR  ?= $(PREFIX)/share/tinytitan/sph
+DATADIR  ?= $(PREFIX)/share/pihpc/sph
 
 CFLAGS   ?= -O3 -ffast-math
 CFLAGS   += -std=gnu11 -Wall -Wno-unused-variable -Wno-unused-but-set-variable \
@@ -43,12 +43,12 @@ LDLIBS   += -lm
 
 SRC = ogl_utils.c dividers_gl.c liquid_gl.c exit_menu_gl.c image_gl.c cursor_gl.c \
       rectangle_gl.c lodepng.c background_gl.c font_gl.c particles_gl.c mover_gl.c \
-      controls.c renderer.c geometry.c hash.c communication.c fluid.c tt_path.c
+      controls.c renderer.c geometry.c hash.c communication.c fluid.c pihpc_path.c
 
 PKGS = freetype2
 
 ifeq ($(PLATFORM),kms)
-  SRC      += egl_utils.c tt_kms.c
+  SRC      += egl_utils.c pihpc_kms.c
   CPPFLAGS += -DGLES
   PKGS     += gbm libdrm egl glesv2
 else ifeq ($(PLATFORM),glfw)

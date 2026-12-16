@@ -295,8 +295,8 @@ void init_ogl(gl_t *state, render_t *render_state)
 
     glfwWindowHint(GLFW_RESIZABLE, GL_FALSE);
 
-    // Full screen by default; TT_WINDOWED=1 (1280x720) or TT_WINDOWED=WxH for a window
-    const char *windowed = getenv("TT_WINDOWED");
+    // Full screen by default; PIHPC_WINDOWED=1 (1280x720) or PIHPC_WINDOWED=WxH for a window
+    const char *windowed = getenv("PIHPC_WINDOWED");
     if(windowed && windowed[0] && strcmp(windowed, "0") != 0) {
         int w = 1280, h = 720, pw, ph;
         if(sscanf(windowed, "%dx%d", &pw, &ph) == 2 && pw > 0 && ph > 0) {

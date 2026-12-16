@@ -1,5 +1,5 @@
 /*
- * Tiny Titan KMS platform layer
+ * PiHPC KMS platform layer
  *
  * Replaces the Broadcom dispmanx/"/opt/vc" EGL path (removed from Raspberry Pi
  * OS in Bullseye) with the standard Linux stack used by the open-source
@@ -27,14 +27,14 @@
  * Real mice report the opposite, so their REL_Y is negated here.
  *
  * Environment variables:
- *   TT_DRM_DEVICE   force a DRM device, e.g. /dev/dri/card1
- *   TT_MODE         force a mode, e.g. 1280x720
- *   TT_INPUT_NOGRAB do not grab input devices exclusively
+ *   PIHPC_DRM_DEVICE   force a DRM device, e.g. /dev/dri/card1
+ *   PIHPC_MODE         force a mode, e.g. 1280x720
+ *   PIHPC_INPUT_NOGRAB do not grab input devices exclusively
  *
  * SPDX-License-Identifier: MIT
  */
-#ifndef TT_KMS_H
-#define TT_KMS_H
+#ifndef PIHPC_KMS_H
+#define PIHPC_KMS_H
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -48,7 +48,7 @@ struct gbm_surface;
 struct gbm_bo;
 struct _drmModeCrtc;
 
-typedef struct tt_kms_t {
+typedef struct pihpc_kms_t {
     int drm_fd;
     uint32_t connector_id;
     uint32_t crtc_id;
@@ -66,17 +66,17 @@ typedef struct tt_kms_t {
     EGLDisplay display;
     EGLContext context;
     EGLSurface surface;
-} tt_kms_t;
+} pihpc_kms_t;
 
 /* Opens the display and makes a fullscreen GLES2 context current.
  * Exits with a helpful message on failure. */
-void tt_kms_init(tt_kms_t *kms);
-void tt_kms_swap(tt_kms_t *kms);
-void tt_kms_shutdown(tt_kms_t *kms);
+void pihpc_kms_init(pihpc_kms_t *kms);
+void pihpc_kms_swap(pihpc_kms_t *kms);
+void pihpc_kms_shutdown(pihpc_kms_t *kms);
 
-#define TT_MAX_INPUT_DEVICES 16
+#define PIHPC_MAX_INPUT_DEVICES 16
 
-typedef struct tt_input_device_t {
+typedef struct pihpc_input_device_t {
     int fd;
     char path[300];
     bool is_mouse;
@@ -89,10 +89,10 @@ typedef struct tt_input_device_t {
     int hat_x, hat_y;
     double hat_next_repeat;
     double rstick_next_repeat;
-} tt_input_device_t;
+} pihpc_input_device_t;
 
-typedef struct tt_input_t {
-    tt_input_device_t devices[TT_MAX_INPUT_DEVICES];
+typedef struct pihpc_input_t {
+    pihpc_input_device_t devices[PIHPC_MAX_INPUT_DEVICES];
     int num_devices;
     struct { unsigned long ino; long ctime; } rejected[64];  /* device nodes that are not input we use */
     int num_rejected;
@@ -101,13 +101,13 @@ typedef struct tt_input_t {
     double last_poll;
     float pointer_residual_x, pointer_residual_y;
     bool grab;
-} tt_input_t;
+} pihpc_input_t;
 
-typedef void (*tt_input_callback)(void *user, const struct input_event *event);
+typedef void (*pihpc_input_callback)(void *user, const struct input_event *event);
 
-void tt_input_init(tt_input_t *input, int screen_width, int screen_height);
+void pihpc_input_init(pihpc_input_t *input, int screen_width, int screen_height);
 /* Reads all pending events and emits translated EV_KEY / EV_REL events. */
-void tt_input_poll(tt_input_t *input, tt_input_callback callback, void *user);
-void tt_input_shutdown(tt_input_t *input);
+void pihpc_input_poll(pihpc_input_t *input, pihpc_input_callback callback, void *user);
+void pihpc_input_shutdown(pihpc_input_t *input);
 
 #endif
