@@ -40,7 +40,7 @@ void constructFluidVolume(fluid_particle **fluid_particle_pointers, fluid_partic
     
     // Place particles inside bounding volume
     float x,y;
-    int nx,ny;
+    int nx = 0, ny;
     int i = 0;
     fluid_particle *p;
     for(ny=0; ny<num_y; ny++) {

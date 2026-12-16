@@ -13,8 +13,9 @@
 
 #define TT_PATH_SLOTS 8
 
-/* Directory containing the running executable (symlinks resolved). */
-static int exe_dir(char *out, size_t len)
+/* Directory containing the running executable (symlinks resolved), and the
+ * executable's own name in *name (may be NULL). */
+static int exe_dir(char *out, size_t len, char *name, size_t name_len)
 {
     char exe[PATH_MAX];
 #ifdef __APPLE__
@@ -31,7 +32,11 @@ static int exe_dir(char *out, size_t len)
     if (!slash)
         return -1;
     *slash = '\0';
-    snprintf(out, len, "%s", exe);
+    if (name)
+        snprintf(name, name_len, "%s", slash + 1);
+    if (strlen(exe) >= len)
+        return -1;
+    memcpy(out, exe, strlen(exe) + 1);
     return 0;
 }
 
@@ -39,7 +44,9 @@ static int try_dir(char *out, size_t len, const char *dir, const char *rel)
 {
     if (!dir || !dir[0])
         return 0;
-    snprintf(out, len, "%s/%s", dir, rel);
+    int n = snprintf(out, len, "%s/%s", dir, rel);
+    if (n < 0 || (size_t)n >= len)
+        return 0;
     return access(out, R_OK) == 0;
 }
 
@@ -50,8 +57,8 @@ const char *tt_path(const char *rel)
     char *out = slots[next];
     next = (next + 1) % TT_PATH_SLOTS;
 
-    if (rel[0] == '/') {
-        snprintf(out, PATH_MAX, "%s", rel);
+    if (rel[0] == '/' || strlen(rel) >= PATH_MAX) {
+        snprintf(out, PATH_MAX, "%.*s", PATH_MAX - 1, rel);
         return out;
     }
 
@@ -62,8 +69,12 @@ const char *tt_path(const char *rel)
         return out;
 #endif
     /* bin/.. (installed tree) or build/<platform>/../.. (source tree) */
-    char dir[PATH_MAX];
-    if (exe_dir(dir, sizeof(dir)) == 0) {
+    char dir[PATH_MAX], name[NAME_MAX + 1], share[PATH_MAX];
+    if (exe_dir(dir, sizeof(dir), name, sizeof(name)) == 0) {
+        /* <prefix>/bin/<app> -> <prefix>/share/tinytitan/<app> (make install) */
+        int n = snprintf(share, sizeof(share), "%s/../share/tinytitan/%s", dir, name);
+        if (n > 0 && (size_t)n < sizeof(share) && try_dir(out, PATH_MAX, share, rel))
+            return out;
         for (int up = 0; up < 3; up++) {
             if (try_dir(out, PATH_MAX, dir, rel))
                 return out;
@@ -75,6 +86,6 @@ const char *tt_path(const char *rel)
     }
 
     /* fall back to cwd-relative; callers report the missing file */
-    snprintf(out, PATH_MAX, "%s", rel);
+    memcpy(out, rel, strlen(rel) + 1);
     return out;
 }

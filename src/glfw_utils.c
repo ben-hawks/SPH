@@ -298,8 +298,11 @@ void init_ogl(gl_t *state, render_t *render_state)
     // Full screen by default; TT_WINDOWED=1 (1280x720) or TT_WINDOWED=WxH for a window
     const char *windowed = getenv("TT_WINDOWED");
     if(windowed && windowed[0] && strcmp(windowed, "0") != 0) {
-        int w = 1280, h = 720;
-        sscanf(windowed, "%dx%d", &w, &h);
+        int w = 1280, h = 720, pw, ph;
+        if(sscanf(windowed, "%dx%d", &pw, &ph) == 2 && pw > 0 && ph > 0) {
+            w = pw;
+            h = ph;
+        }
         state->window = glfwCreateWindow(w, h, WINDOW_TITLE, NULL, NULL);
     } else {
         const GLFWvidmode *mode = glfwGetVideoMode(glfwGetPrimaryMonitor());

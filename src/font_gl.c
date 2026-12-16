@@ -201,25 +201,28 @@ void render_text(font_t *state, char *text, float x, float y, float sx, float sy
 
 	char *p;
 	for(p = text; *p; p++) {
-		float x2 = x + c[*p].bl * sx;
-		float y2 = -y - c[*p].bt * sy;
-		float w = c[*p].bw * sx;
-		float h = c[*p].bh * sy;
+		unsigned char ch = (unsigned char)*p;
+		if (ch < 32 || ch >= 128)  /* only ASCII glyphs are loaded */
+			ch = '?';
+		float x2 = x + c[ch].bl * sx;
+		float y2 = -y - c[ch].bt * sy;
+		float w = c[ch].bw * sx;
+		float h = c[ch].bh * sy;
 
 		// Advance cursor to start of next char
-		x += c[*p].ax * sx;
-		y += c[*p].ay * sy;
+		x += c[ch].ax * sx;
+		y += c[ch].ay * sy;
 
 		// Skip 0 pixel glyphs
 		if(!w || !h)
 			continue;
 
-		verts[n++] = (text_vert_t){x2, -y2, c[*p].tx, c[*p].ty, 1, 1, 1};
-		verts[n++] = (text_vert_t){x2+w, -y2, c[*p].tx + c[*p].bw/state->atlas_width, c[*p].ty, 1, 1, 1};
-		verts[n++] = (text_vert_t){x2, -y2-h, c[*p].tx, c[*p].ty + c[*p].bh/state->atlas_height, 1, 1, 1};
-		verts[n++] = (text_vert_t){x2+w, -y2, c[*p].tx + c[*p].bw/state->atlas_width, c[*p].ty, 1, 1, 1};
-		verts[n++] = (text_vert_t){x2, -y2-h, c[*p].tx, c[*p].ty + c[*p].bh/state->atlas_height, 1, 1, 1};
-		verts[n++] = (text_vert_t){x2 + w, -y2-h, c[*p].tx + c[*p].bw/state->atlas_width, c[*p].ty + c[*p].bh/state->atlas_height, 1, 1, 1};
+		verts[n++] = (text_vert_t){x2, -y2, c[ch].tx, c[ch].ty, 1, 1, 1};
+		verts[n++] = (text_vert_t){x2+w, -y2, c[ch].tx + c[ch].bw/state->atlas_width, c[ch].ty, 1, 1, 1};
+		verts[n++] = (text_vert_t){x2, -y2-h, c[ch].tx, c[ch].ty + c[ch].bh/state->atlas_height, 1, 1, 1};
+		verts[n++] = (text_vert_t){x2+w, -y2, c[ch].tx + c[ch].bw/state->atlas_width, c[ch].ty, 1, 1, 1};
+		verts[n++] = (text_vert_t){x2, -y2-h, c[ch].tx, c[ch].ty + c[ch].bh/state->atlas_height, 1, 1, 1};
+		verts[n++] = (text_vert_t){x2 + w, -y2-h, c[ch].tx + c[ch].bw/state->atlas_width, c[ch].ty + c[ch].bh/state->atlas_height, 1, 1, 1};
 	}
 
 	// Orphan buffer
@@ -246,26 +249,29 @@ int add_text_coords(font_t *state, char *text, text_vert_t* verts, float *color,
 
 	char *p;
 	for(p = text; *p; p++) {
-		float x2 = x + c[*p].bl * sx;
-		float y2 = -y - c[*p].bt * sy;
-		float w = c[*p].bw * sx;
-		float h = c[*p].bh * sy;
+		unsigned char ch = (unsigned char)*p;
+		if (ch < 32 || ch >= 128)  /* only ASCII glyphs are loaded */
+			ch = '?';
+		float x2 = x + c[ch].bl * sx;
+		float y2 = -y - c[ch].bt * sy;
+		float w = c[ch].bw * sx;
+		float h = c[ch].bh * sy;
 
 		// Advance cursor to start of next char
-		x += c[*p].ax * sx;
-		y += c[*p].ay * sy;
+		x += c[ch].ax * sx;
+		y += c[ch].ay * sy;
 
 		// Skip 0 pixel glyphs
 		if(!w || !h)
 			continue;
 
-		verts[n++] = (text_vert_t){x2, -y2, c[*p].tx, c[*p].ty, r, g, b};
-		verts[n++] = (text_vert_t){x2+w, -y2, c[*p].tx + c[*p].bw/state->atlas_width, c[*p].ty, r, g, b};
-		verts[n++] = (text_vert_t){x2, -y2-h, c[*p].tx, c[*p].ty + c[*p].bh/state->atlas_height, r, g, b};
-		verts[n++] = (text_vert_t){x2+w, -y2, c[*p].tx + c[*p].bw/state->atlas_width, c[*p].ty, r, g, b};
-		verts[n++] = (text_vert_t){x2, -y2-h, c[*p].tx, c[*p].ty + c[*p].bh/state->atlas_height, r, g, b};
-		verts[n++] = (text_vert_t){x2 + w, -y2-h, c[*p].tx + c[*p].bw/state->atlas_width, 
-			c[*p].ty + c[*p].bh/state->atlas_height, r, g, b};
+		verts[n++] = (text_vert_t){x2, -y2, c[ch].tx, c[ch].ty, r, g, b};
+		verts[n++] = (text_vert_t){x2+w, -y2, c[ch].tx + c[ch].bw/state->atlas_width, c[ch].ty, r, g, b};
+		verts[n++] = (text_vert_t){x2, -y2-h, c[ch].tx, c[ch].ty + c[ch].bh/state->atlas_height, r, g, b};
+		verts[n++] = (text_vert_t){x2+w, -y2, c[ch].tx + c[ch].bw/state->atlas_width, c[ch].ty, r, g, b};
+		verts[n++] = (text_vert_t){x2, -y2-h, c[ch].tx, c[ch].ty + c[ch].bh/state->atlas_height, r, g, b};
+		verts[n++] = (text_vert_t){x2 + w, -y2-h, c[ch].tx + c[ch].bw/state->atlas_width, 
+			c[ch].ty + c[ch].bh/state->atlas_height, r, g, b};
 	}
 
 	return n;

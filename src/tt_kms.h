@@ -58,7 +58,9 @@ typedef struct tt_kms_t {
 
     struct gbm_device *gbm;
     struct gbm_surface *gbm_surface;
-    struct gbm_bo *previous_bo;
+    struct gbm_bo *previous_bo;   /* on screen (or about to be) */
+    struct gbm_bo *retiring_bo;   /* released when the pending flip completes */
+    int flip_pending;
     bool crtc_set;
 
     EGLDisplay display;
@@ -92,6 +94,8 @@ typedef struct tt_input_device_t {
 typedef struct tt_input_t {
     tt_input_device_t devices[TT_MAX_INPUT_DEVICES];
     int num_devices;
+    struct { unsigned long ino; long ctime; } rejected[64];  /* device nodes that are not input we use */
+    int num_rejected;
     int screen_width, screen_height;
     double last_scan;
     double last_poll;

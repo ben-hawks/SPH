@@ -5,6 +5,7 @@
 #include <fcntl.h>
 #include <math.h>
 #include <poll.h>
+#include <sys/stat.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -238,7 +239,24 @@ static void page_flip_handler(int fd, unsigned int frame, unsigned int sec,
                               unsigned int usec, void *data)
 {
     (void)fd; (void)frame; (void)sec; (void)usec;
-    *(int *)data = 0;
+    tt_kms_t *kms = data;
+    kms->flip_pending = 0;
+    if (kms->retiring_bo) {
+        gbm_surface_release_buffer(kms->gbm_surface, kms->retiring_bo);
+        kms->retiring_bo = NULL;
+    }
+}
+
+/* Wait (bounded) for an outstanding page flip to complete. */
+static void wait_flip(tt_kms_t *kms, int timeout_ms)
+{
+    drmEventContext ev = { .version = 2, .page_flip_handler = page_flip_handler };
+    while (kms->flip_pending && timeout_ms > 0) {
+        struct pollfd pfd = { .fd = kms->drm_fd, .events = POLLIN };
+        if (poll(&pfd, 1, 50) > 0)
+            drmHandleEvent(kms->drm_fd, &ev);
+        timeout_ms -= 50;
+    }
 }
 
 void tt_kms_swap(tt_kms_t *kms)
@@ -257,27 +275,34 @@ void tt_kms_swap(tt_kms_t *kms)
                 "  probably owns it: stop it, or build with PLATFORM=glfw to run in a window.");
         }
         kms->crtc_set = true;
-    } else {
-        int waiting = 1;
-        if (drmModePageFlip(kms->drm_fd, kms->crtc_id, fb, DRM_MODE_PAGE_FLIP_EVENT, &waiting) == 0) {
-            drmEventContext ev = { .version = 2, .page_flip_handler = page_flip_handler };
-            while (waiting) {
-                struct pollfd pfd = { .fd = kms->drm_fd, .events = POLLIN };
-                if (poll(&pfd, 1, 100) > 0)
-                    drmHandleEvent(kms->drm_fd, &ev);
-                else
-                    break; /* don't hang forever if the display went away */
-            }
-        }
+        if (kms->previous_bo)
+            gbm_surface_release_buffer(kms->gbm_surface, kms->previous_bo);
+        kms->previous_bo = bo;
+        return;
     }
 
-    if (kms->previous_bo)
-        gbm_surface_release_buffer(kms->gbm_surface, kms->previous_bo);
+    /* A buffer may only go back to GBM once the flip that replaced it on
+     * screen has completed, so it is released from the flip handler. */
+    wait_flip(kms, 1000);
+    if (kms->flip_pending) {
+        /* display stalled (unplugged? DPMS?): drop this frame */
+        gbm_surface_release_buffer(kms->gbm_surface, bo);
+        return;
+    }
+    if (drmModePageFlip(kms->drm_fd, kms->crtc_id, fb, DRM_MODE_PAGE_FLIP_EVENT, kms) != 0) {
+        gbm_surface_release_buffer(kms->gbm_surface, bo);
+        return;
+    }
+    kms->flip_pending = 1;
+    kms->retiring_bo = kms->previous_bo;
     kms->previous_bo = bo;
+    wait_flip(kms, 100); /* usually completes at the next vblank */
 }
 
 void tt_kms_shutdown(tt_kms_t *kms)
 {
+    if (kms->drm_fd >= 0)
+        wait_flip(kms, 1000);
     if (kms->saved_crtc) {
         drmModeCrtc *c = kms->saved_crtc;
         drmModeSetCrtc(kms->drm_fd, c->crtc_id, c->buffer_id, c->x, c->y,
@@ -285,6 +310,12 @@ void tt_kms_shutdown(tt_kms_t *kms)
         drmModeFreeCrtc(c);
         kms->saved_crtc = NULL;
     }
+    /* buffers go back to the surface before EGL and GBM are torn down */
+    if (kms->retiring_bo)
+        gbm_surface_release_buffer(kms->gbm_surface, kms->retiring_bo);
+    if (kms->previous_bo)
+        gbm_surface_release_buffer(kms->gbm_surface, kms->previous_bo);
+    kms->retiring_bo = kms->previous_bo = NULL;
     if (kms->display != EGL_NO_DISPLAY) {
         eglMakeCurrent(kms->display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
         if (kms->surface != EGL_NO_SURFACE)
@@ -293,8 +324,6 @@ void tt_kms_shutdown(tt_kms_t *kms)
             eglDestroyContext(kms->display, kms->context);
         eglTerminate(kms->display);
     }
-    if (kms->previous_bo)
-        gbm_surface_release_buffer(kms->gbm_surface, kms->previous_bo);
     if (kms->gbm_surface)
         gbm_surface_destroy(kms->gbm_surface);
     if (kms->gbm)
@@ -337,6 +366,15 @@ static void open_device(tt_input_t *in, const char *path)
         if (strcmp(in->devices[i].path, path) == 0)
             return;
 
+    /* Remember nodes that are not useful input so they are not re-opened
+     * every scan; a hot-plugged device gets a fresh node (new inode/ctime). */
+    struct stat st;
+    if (stat(path, &st) != 0)
+        return;
+    for (int i = 0; i < in->num_rejected; i++)
+        if (in->rejected[i].ino == (unsigned long)st.st_ino && in->rejected[i].ctime == (long)st.st_ctime)
+            return;
+
     int fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
     if (fd < 0)
         return;
@@ -356,6 +394,9 @@ static void open_device(tt_input_t *in, const char *path)
 
     if (!is_keyboard && !is_mouse && !is_gamepad) {
         close(fd);
+        int slot = in->num_rejected < 64 ? in->num_rejected++ : 63;
+        in->rejected[slot].ino = (unsigned long)st.st_ino;
+        in->rejected[slot].ctime = (long)st.st_ctime;
         return;
     }
 
