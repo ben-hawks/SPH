@@ -79,7 +79,7 @@ typedef struct liquid_t {
     GLuint frame_buffer_two;
 
     // Raspberry pi doesn't support multiple color attachments
-    #ifdef RASPI
+    #ifdef GLES
     GLuint frame_buffer_three;
     #endif
 

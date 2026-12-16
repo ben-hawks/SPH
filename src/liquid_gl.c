@@ -41,7 +41,7 @@ void init_liquid(liquid_t *state, int screen_width, int screen_height)
     state->screen_height = screen_height;
 
     // Amount fluid texture will be reduced from screen resolution
-    #ifdef RASPI
+    #ifdef GLES
     state->reduction = 8;
     #else
     state->reduction = 2;
@@ -81,7 +81,7 @@ void render_liquid(float *points, float diameter_pixels, int num_points, liquid_
 void create_liquid_buffers(liquid_t *state)
 {
     // VAO is REQUIRED for OpenGL 3+ when using VBO I believe
-    #ifndef RASPI
+    #ifndef GLES
     GLuint vao;
     glGenVertexArrays(1, &vao);
     glBindVertexArray(vao);
@@ -112,7 +112,7 @@ void create_liquid_buffers(liquid_t *state)
     // Attach image to framebuffer
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, state->tex_uniform, 0);
 
-    #ifdef RASPI
+    #ifdef GLES
     // Create frame buffer object for render to textures
     glGenFramebuffers(1, &state->frame_buffer_three);
     glBindFramebuffer(GL_FRAMEBUFFER, state->frame_buffer_three);
@@ -131,7 +131,7 @@ void create_liquid_buffers(liquid_t *state)
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
-    #ifdef RASPI
+    #ifdef GLES
     // Attach image to framebuffer
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, state->blur_horz_tex_uniform, 0);
     #else
@@ -176,16 +176,16 @@ void create_liquid_shaders(liquid_t *state)
 {
     // Compile metaball vertex shader
     GLuint vertexShader = glCreateShader(GL_VERTEX_SHADER);
-    #ifdef RASPI
-      compile_shader(vertexShader, "SPH/shaders/liquid_particle_es.vert");
+    #ifdef GLES
+      compile_shader(vertexShader, "shaders/liquid_particle_es.vert");
     #else
       compile_shader(vertexShader, "shaders/liquid_particle.vert");
     #endif
 
     // Compile metaball frag shader
     GLuint fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-    #ifdef RASPI
-      compile_shader(fragmentShader, "SPH/shaders/liquid_particle_es.frag");
+    #ifdef GLES
+      compile_shader(fragmentShader, "shaders/liquid_particle_es.frag");
     #else
       compile_shader(fragmentShader, "shaders/liquid_particle.frag");
     #endif
@@ -201,16 +201,16 @@ void create_liquid_shaders(liquid_t *state)
 
     // Compile texture vertex shader
     vertexShader = glCreateShader(GL_VERTEX_SHADER);
-    #ifdef RASPI
-      compile_shader(vertexShader, "SPH/shaders/render_liquid_texture_es.vert");
+    #ifdef GLES
+      compile_shader(vertexShader, "shaders/render_liquid_texture_es.vert");
     #else
       compile_shader(vertexShader, "shaders/render_liquid_texture.vert");
     #endif
 
     // Compile texture frag shader
     fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-    #ifdef RASPI
-      compile_shader(fragmentShader, "SPH/shaders/render_liquid_texture_es.frag");
+    #ifdef GLES
+      compile_shader(fragmentShader, "shaders/render_liquid_texture_es.frag");
     #else
       compile_shader(fragmentShader, "shaders/render_liquid_texture.frag");
     #endif
@@ -226,16 +226,16 @@ void create_liquid_shaders(liquid_t *state)
 
     // Compile vert blur vertex shader
     vertexShader = glCreateShader(GL_VERTEX_SHADER);
-    #ifdef RASPI
-      compile_shader(vertexShader, "SPH/shaders/vert_blur_es.vert");
+    #ifdef GLES
+      compile_shader(vertexShader, "shaders/vert_blur_es.vert");
     #else
       compile_shader(vertexShader, "shaders/vert_blur.vert");
     #endif
 
     // Compile blur fragment shader(shared between horz vert blur vertex shaders)
     fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-    #ifdef RASPI
-      compile_shader(fragmentShader, "SPH/shaders/blur_es.frag");
+    #ifdef GLES
+      compile_shader(fragmentShader, "shaders/blur_es.frag");
     #else
       compile_shader(fragmentShader, "shaders/blur.frag");
     #endif
@@ -251,8 +251,8 @@ void create_liquid_shaders(liquid_t *state)
 
     // Compile horz blur vertex shader
     vertexShader = glCreateShader(GL_VERTEX_SHADER);
-    #ifdef RASPI
-      compile_shader(vertexShader, "SPH/shaders/horz_blur_es.vert");
+    #ifdef GLES
+      compile_shader(vertexShader, "shaders/horz_blur_es.vert");
     #else
       compile_shader(vertexShader, "shaders/horz_blur.vert");
     #endif
@@ -293,7 +293,7 @@ void create_liquid_shaders(liquid_t *state)
     state->horz_blur_tex_location = glGetUniformLocation(state->horz_blur_program, "tex");
 
     // Enable point size to be specified in the shader
-    #ifndef RASPI
+    #ifndef GLES
     glEnable(GL_PROGRAM_POINT_SIZE);
     #endif
 
@@ -331,7 +331,7 @@ void draw_liquid(liquid_t *state, float diameter_pixels, int num_points)
     // Set viewport for low resolution texture
     glViewport(0,0,state->screen_width/state->reduction, state->screen_height/state->reduction);
 
-    #ifndef RASPI
+    #ifndef GLES
     // Set color attachment to draw into
     glDrawBuffer(GL_COLOR_ATTACHMENT0);
     #endif
@@ -369,7 +369,7 @@ void draw_liquid(liquid_t *state, float diameter_pixels, int num_points)
     glBindTexture(GL_TEXTURE_2D, state->tex_uniform);
     glUniform1i(state->vert_blur_tex_location, 0);
 
-    #ifdef RASPI
+    #ifdef GLES
         // Bind frame buffer for render to texture
         glBindFramebuffer(GL_FRAMEBUFFER, state->frame_buffer_three);
     #else
@@ -401,7 +401,7 @@ void draw_liquid(liquid_t *state, float diameter_pixels, int num_points)
     glUniform1i(state->horz_blur_tex_location, 0);    
 
 
-    #ifdef RASPI
+    #ifdef GLES
     // Bind frame buffer for render to texture
     glBindFramebuffer(GL_FRAMEBUFFER, state->frame_buffer_two);
     #else

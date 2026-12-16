@@ -101,7 +101,7 @@ void render_mover(float *center, float *gl_dims, float *color, mover_t *state)
 void create_mover_buffers(mover_t *state)
 {
     // VAO is REQUIRED for OpenGL 3+ when using VBO I believe
-    #ifndef RASPI
+    #ifndef GLES
     GLuint vao;
     glGenVertexArrays(1, &vao);
     glBindVertexArray(vao);
@@ -116,16 +116,16 @@ void create_sphere_mover_program(mover_t *state)
 {
     // Compile vertex shader
     GLuint vertexShader = glCreateShader(GL_VERTEX_SHADER);
-    #ifdef RASPI
-      compile_shader(vertexShader, "SPH/shaders/mover_circle_es.vert");
+    #ifdef GLES
+      compile_shader(vertexShader, "shaders/mover_circle_es.vert");
     #else
       compile_shader(vertexShader, "shaders/mover_circle.vert");
     #endif
 
     // Compile frag shader
     GLuint fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-    #ifdef RASPI
-      compile_shader(fragmentShader, "SPH/shaders/mover_circle_es.frag");
+    #ifdef GLES
+      compile_shader(fragmentShader, "shaders/mover_circle_es.frag");
     #else
       compile_shader(fragmentShader, "shaders/mover_circle.frag");
     #endif
@@ -156,16 +156,16 @@ void create_rectangle_mover_program(mover_t *state)
 {
     // Compile vertex shader
     GLuint vertexShader = glCreateShader(GL_VERTEX_SHADER);
-    #ifdef RASPI
-      compile_shader(vertexShader, "SPH/mover_rectangle_es.vert");
+    #ifdef GLES
+      compile_shader(vertexShader, "shaders/mover_rectangle_es.vert");
     #else
       compile_shader(vertexShader, "mover_rectangle.vert");
     #endif
 
     // Compile frag shader
     GLuint fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-    #ifdef RASPI
-      compile_shader(fragmentShader, "SPH/mover_rectangle_es.frag");
+    #ifdef GLES
+      compile_shader(fragmentShader, "shaders/mover_rectangle_es.frag");
     #else
       compile_shader(fragmentShader, "mover_rectangle.frag");
     #endif

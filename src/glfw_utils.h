@@ -25,7 +25,15 @@ THE SOFTWARE.
 #ifndef GLFW_UTILS_H
 #define GLFW_UTILS_H
 
-#include <GL/glew.h>
+// GLES builds (Linux, incl. Raspberry Pi desktop) use OpenGL ES 2 through
+// GLFW; macOS uses a core profile context; other desktop GL builds use GLEW.
+#if defined(GLES)
+  #define GLFW_INCLUDE_ES2
+#elif defined(__APPLE__)
+  #define GLFW_INCLUDE_GLCOREARB
+#else
+  #include <GL/glew.h>
+#endif
 #include <GLFW/glfw3.h>
 
 #include "renderer.h"
@@ -36,10 +44,15 @@ typedef struct gl_t {
     int screen_height;
 
     GLFWwindow* window;
+
+    // Gamepad state (GLFW gamepad API)
+    unsigned char gamepad_buttons[GLFW_JOYSTICK_LAST+1][GLFW_GAMEPAD_BUTTON_LAST+1];
+    bool gamepad_triggers[GLFW_JOYSTICK_LAST+1][2];
+    double next_repeat[GLFW_JOYSTICK_LAST+1];
+    double last_poll;
+    float cursor_x, cursor_y; // gl coordinates, driven by the left stick
 } gl_t ;
 
-static void key_callback(GLFWwindow* window, int key, int scancode, int action, int mods);
-static void mouse_callback(GLFWwindow* window, double xpos, double ypos);
 void error_callback(int error, const char* description);
 void check_user_input(gl_t *state);
 void init_ogl(gl_t *state, render_t *render_state);

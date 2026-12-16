@@ -1,3 +1,5 @@
+precision mediump float;
+
 varying vec3 frag_color;
 
 void main() {

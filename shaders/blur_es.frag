@@ -1,3 +1,5 @@
+precision mediump float;
+
 varying vec2 frag_tex_coord;
 varying vec2 blur_tex_coords[14];
 
@@ -5,7 +7,7 @@ uniform sampler2D tex;
  
 void main()
 {
-    float alpha;
+    float alpha = 0.0;
     alpha += texture2D(tex, blur_tex_coords[ 0]).a * 0.0044299121055113265;
     alpha += texture2D(tex, blur_tex_coords[ 1]).a * 0.00895781211794;
     alpha += texture2D(tex, blur_tex_coords[ 2]).a * 0.0215963866053;

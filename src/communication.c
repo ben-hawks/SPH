@@ -25,6 +25,16 @@ THE SOFTWARE.
 #include <stdio.h>
 #include "mpi.h"
 #include "communication.h"
+
+// Definitions for the globals declared extern in communication.h
+MPI_Datatype Particletype;
+MPI_Datatype TunableParamtype;
+MPI_Datatype LeftEdgetype;
+MPI_Datatype RightEdgetype;
+MPI_Comm MPI_COMM_COMPUTE;
+MPI_Group group_world;
+MPI_Group group_compute;
+MPI_Group group_render;
 #include "fluid.h"
 #include <stddef.h>
 

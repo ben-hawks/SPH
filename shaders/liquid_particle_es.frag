@@ -1,3 +1,5 @@
+precision mediump float;
+
 void main() {
     // Convert from [0,1] to [-1, 1] coords
     vec2 local_frag_coord = (2.0 * gl_PointCoord) - 1.0;

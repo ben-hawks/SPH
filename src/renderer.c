@@ -25,6 +25,7 @@ THE SOFTWARE.
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <unistd.h>
 #include "particles_gl.h"
 #include "liquid_gl.h"
 #include "mover_gl.h"
@@ -201,11 +202,7 @@ int start_renderer()
     float mover_gl_dims[2];
 
     int frames_per_fps = 30;
-    #ifdef RASPI
     int frames_per_check = 1;
-    #else
-    int frames_per_check = 1;
-    #endif
     int num_steps = 0;
     double current_time;
     double wall_time = MPI_Wtime();
@@ -216,13 +213,8 @@ int start_renderer()
     int src, coords_recvd;
     float gl_x, gl_y;
     // Particle radius in pixels
-    #ifdef RASPI
     float particle_diameter_pixels = gl_state.screen_width * 0.0125;
     float liquid_particle_diameter_pixels = gl_state.screen_width * 0.020;
-    #else
-    float particle_diameter_pixels = gl_state.screen_width * 0.0125;
-    float liquid_particle_diameter_pixels = gl_state.screen_width * 0.020;
-    #endif
 
     MPI_Status status;
 
@@ -251,8 +243,10 @@ int start_renderer()
 
         // Check for user keyboard/mouse input
         if(render_state.pause) {
-            while(render_state.pause)
+            while(render_state.pause) {
                 check_user_input(&gl_state);
+                usleep(10000);
+            }
         }
         else
             check_user_input(&gl_state);

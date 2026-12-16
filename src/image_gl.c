@@ -28,21 +28,22 @@ THE SOFTWARE.
 #include "image_gl.h"
 
 #include "ogl_utils.h"
+#include "tt_path.h"
 
 void create_image_program(image_t *state)
 {
     // Compile vertex shader
     GLuint vertex_shader = glCreateShader(GL_VERTEX_SHADER);
-    #ifdef RASPI
-        compile_shader(vertex_shader, "SPH/shaders/image_es.vert");
+    #ifdef GLES
+        compile_shader(vertex_shader, "shaders/image_es.vert");
     #else
         compile_shader(vertex_shader, "shaders/image.vert");
     #endif
 
     // Compile fragment shader
     GLuint frag_shader = glCreateShader(GL_FRAGMENT_SHADER);
-    #ifdef RASPI
-        compile_shader(frag_shader, "SPH/shaders/image_es.frag");
+    #ifdef GLES
+        compile_shader(frag_shader, "shaders/image_es.frag");
     #else
         compile_shader(frag_shader, "shaders/image.frag");
     #endif
@@ -129,7 +130,7 @@ void create_image_texture(image_t *state)
     unsigned char* image;
     unsigned width, height;
 
-    error = lodepng_decode32_file(&image, &width, &height, state->file_name);
+    error = lodepng_decode32_file(&image, &width, &height, tt_path(state->file_name));
     if(error) printf("error %u: %s\n", error, lodepng_error_text(error));
 
     printf("loaded image: %dx%d\n", width, height);
@@ -171,7 +172,7 @@ void create_image_texture(image_t *state)
     // Unbind texture
     glBindTexture(GL_TEXTURE_2D, 0);
 
-    error = lodepng_decode32_file(&image, &width, &height, state->selected_file_name);
+    error = lodepng_decode32_file(&image, &width, &height, tt_path(state->selected_file_name));
     if(error) printf("error %u: %s\n", error, lodepng_error_text(error));
 
     printf("loaded image: %dx%d\n", width, height);

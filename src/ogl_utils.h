@@ -31,7 +31,7 @@ THE SOFTWARE.
   #include "egl_utils.h"
 #endif
 
-inline void check();
+void check(void);
 void showlog(GLint shader);
 void show_program_log(GLuint program);
 void compile_shader(GLuint shader, const char *file_name);

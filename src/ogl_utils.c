@@ -27,8 +27,9 @@ THE SOFTWARE.
 #include <sys/stat.h>
 #include <stdlib.h>
 #include "ogl_utils.h"
+#include "tt_path.h"
 
-inline void check()
+void check(void)
 {
     GLenum err = glGetError();
     if(err != GL_NO_ERROR) {
@@ -53,25 +54,33 @@ void showlog(GLint shader)
    printf("%d:shader:\n%s\n", shader, log);
 }
 
-void compile_shader(GLuint shader, const char *file_name)
+void compile_shader(GLuint shader, const char *relative_name)
 {
-    // Read shader source from file_name
+    // Read shader source from the resolved resource path
+    const char *file_name = tt_path(relative_name);
     FILE *fh = fopen(file_name, "r");
     if(!fh) {
-        printf("Error: Failed to open shader\n");
+        fprintf(stderr, "Error: failed to open shader %s (is TT_DATA_DIR set?)\n", file_name);
+        exit(EXIT_FAILURE);
     }
     struct stat statbuf;
     stat(file_name, &statbuf);
     char *shader_source = (char *) malloc(statbuf.st_size + 1);
-    fread(shader_source, statbuf.st_size, 1, fh);
-    shader_source[statbuf.st_size] = '\0';
+    size_t got = fread(shader_source, 1, statbuf.st_size, fh);
+    shader_source[got] = '\0';
+    fclose(fh);
 
     // Compile shader
     const GLchar *gl_shader_source = shader_source;
     glShaderSource(shader, 1, &gl_shader_source, NULL);
     glCompileShader(shader);
 
-    showlog(shader);
+    GLint ok = GL_FALSE;
+    glGetShaderiv(shader, GL_COMPILE_STATUS, &ok);
+    if(!ok) {
+        fprintf(stderr, "Error compiling shader %s\n", file_name);
+        showlog(shader);
+    }
 
     free(shader_source);
 }

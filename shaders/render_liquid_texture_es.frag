@@ -1,3 +1,5 @@
+precision mediump float;
+
 varying vec2 frag_tex_coord;
 
 uniform sampler2D tex;

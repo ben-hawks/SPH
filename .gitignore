@@ -1,5 +1,8 @@
 *.o
+*.d
 *.out
 *.bin
 *.csv
 *.DS_Store
+/build/
+/bin/

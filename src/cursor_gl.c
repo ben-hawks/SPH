@@ -28,21 +28,22 @@ THE SOFTWARE.
 #include "cursor_gl.h"
 
 #include "ogl_utils.h"
+#include "tt_path.h"
 
 void create_cursor_program(cursor_t *state)
 {
     // Compile vertex shader
     GLuint vertex_shader = glCreateShader(GL_VERTEX_SHADER);
-    #ifdef RASPI
-        compile_shader(vertex_shader, "SPH/shaders/cursor_es.vert");
+    #ifdef GLES
+        compile_shader(vertex_shader, "shaders/cursor_es.vert");
     #else
         compile_shader(vertex_shader, "shaders/cursor.vert");
     #endif
 
     // Compile fragment shader
     GLuint frag_shader = glCreateShader(GL_FRAGMENT_SHADER);
-    #ifdef RASPI
-        compile_shader(frag_shader, "SPH/shaders/cursor_es.frag");
+    #ifdef GLES
+        compile_shader(frag_shader, "shaders/cursor_es.frag");
     #else
         compile_shader(frag_shader, "shaders/cursor.frag");
     #endif
@@ -126,7 +127,7 @@ void create_cursor_texture(cursor_t *state)
     unsigned char* image;
     unsigned width, height;
 
-    error = lodepng_decode32_file(&image, &width, &height, state->file_name);
+    error = lodepng_decode32_file(&image, &width, &height, tt_path(state->file_name));
     if(error) printf("error %u: %s\n", error, lodepng_error_text(error));
 
     printf("loaded image: %dx%d\n", width, height);
